@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deutsch Karten</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/tabler-icons.min.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #ffffff; --bg2: #f8f9fa; --bg3: #f1f3f5;
+  --border: #e9ecef; --border2: #dee2e6;
+  --text: #212529; --text2: #495057; --text3: #868e96; --text4: #adb5bd;
+  --accent: #4263eb; --accent-soft: #edf2ff;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06); --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --hl-noun:#fff3bf; --hl-verb:#ffc9c9; --hl-prep:#bac8ff;
+  --hl-adv:#b2f2bb; --hl-conj:#e8d5fb; --hl-adj:#ffd8a8;
+}
+body { font-family:'Inter',sans-serif; background:var(--bg2); color:var(--text); font-size:14px; line-height:1.5; min-height:100vh; }
+
+header { background:var(--bg); border-bottom:1px solid var(--border); padding:16px 32px; display:flex; align-items:center; position:sticky; top:0; z-index:200; }
+.logo { font-size:15px; font-weight:600; } .logo span { color:var(--accent); }
+.count-pill { margin-left:auto; background:var(--bg3); border-radius:20px; padding:4px 12px; font-size:12px; color:var(--text3); font-weight:500; }
+.count-pill strong { color:var(--text); }
+
+.layout { display:grid; grid-template-columns:300px 1fr; min-height:calc(100vh - 57px); align-items:start; }
+
+.sidebar { background:var(--bg); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+.sidebar-top { padding:16px; border-bottom:1px solid var(--border); display:flex; gap:8px; }
+.search-input { flex:1; padding:8px 12px; border:1px solid var(--border2); border-radius:8px; font-size:13px; font-family:inherit; background:var(--bg2); color:var(--text); outline:none; transition:border-color 0.15s; }
+.search-input:focus { border-color:var(--accent); background:var(--bg); }
+.search-input::placeholder { color:var(--text4); }
+.btn-new { padding:8px 14px; background:var(--accent); color:white; border:none; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; white-space:nowrap; transition:background 0.15s; }
+.btn-new:hover { background:#3451c7; }
+
+.word-list { flex:1; overflow-y:auto; padding:8px; }
+.word-item { padding:10px 12px; border-radius:8px; cursor:pointer; display:flex; align-items:center; gap:8px; border:1.5px solid transparent; transition:background 0.12s; position:relative; }
+.word-item:hover { background:var(--bg2); }
+.word-item.active { background:var(--accent-soft); border-color:#bac8ff; }
+.word-item-left { flex:1; min-width:0; }
+.word-item-de { font-weight:500; font-size:14px; color:var(--text); }
+.word-item-syllable { font-size:11px; color:var(--text4); font-family:'DM Mono',monospace; margin-top:1px; }
+.word-item-en { font-size:12px; color:var(--text3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.word-item-right { display:flex; align-items:center; gap:6px; }
+.word-item-count { font-size:11px; font-weight:600; background:#ffe3e3; color:#c92a2a; border-radius:10px; padding:1px 7px; min-width:20px; text-align:center; }
+.word-item-count.once { background:var(--bg3); color:var(--text4); }
+.btn-delete-word { background:none; border:none; color:var(--text4); cursor:pointer; font-size:14px; padding:2px 4px; border-radius:4px; opacity:0; transition:all 0.12s; line-height:1; }
+.word-item:hover .btn-delete-word { opacity:1; }
+.btn-delete-word:hover { color:#c92a2a; background:#fff5f5; }
+
+.main { overflow-y:auto; padding:28px 32px; position:sticky; top:57px; height:calc(100vh - 57px); }
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; height:60vh; color:var(--text4); gap:8px; text-align:center; }
+.empty-icon { font-size:40px; margin-bottom:8px; }
+.empty-state p { font-size:13px; }
+
+.card-header { display:flex; align-items:flex-start; gap:16px; margin-bottom:20px; }
+.card-de { font-size:28px; font-weight:600; color:var(--text); letter-spacing:-0.02em; line-height:1.2; }
+.card-en { font-size:15px; color:var(--text3); margin-top:4px; }
+.card-gender { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:4px; vertical-align:middle; }
+.gender-m { background:#dbe4ff; color:#3451c7; }
+.gender-f { background:#fce4ec; color:#c2185b; }
+.gender-n { background:#fff9db; color:#e67700; }
+.gender-pl { background:#f0ebff; color:#6741d9; }
+.gender-none { background:var(--bg3); color:var(--text4); }
+.wtype-v { background:var(--bg3); color:var(--text2); }
+.wtype-adj { background:var(--bg3); color:var(--text2); }
+.wtype-adv { background:var(--bg3); color:var(--text2); }
+.wtype-prep { background:var(--bg3); color:var(--text2); }
+.wtype-conj { background:var(--bg3); color:var(--text2); }
+.wtype-other { background:var(--bg3); color:var(--text3); }
+.card-badge { font-size:11px; font-weight:600; padding:3px 10px; border-radius:20px; background:var(--bg3); color:var(--text3); white-space:nowrap; margin-top:6px; }
+.card-badge.warn { background:#fff3cd; color:#e67700; }
+
+.section { background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:16px; overflow:hidden; }
+.section-head { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--bg2); }
+.section-title { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; font-weight:600; color:var(--text3); }
+.section-body { padding:16px; }
+
+.etym-part { position:relative; cursor:default; padding:1px 3px; border-radius:3px; transition:background 0.15s; font-size:14px; color:var(--text2); }
+.etym-part:hover { background:var(--bg3); }
+.etym-part .etym-tooltip { display:none; position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--text); color:white; font-size:11px; padding:4px 9px; border-radius:5px; white-space:nowrap; z-index:100; pointer-events:none; }
+.etym-part:hover .etym-tooltip { display:block; }
+.etym-sep { color:var(--text4); font-size:13px; padding:0 2px; user-select:none; }
+
+.anno-toggle { display:flex; align-items:center; gap:7px; padding:5px 12px; border-radius:20px; border:1.5px solid var(--border2); background:var(--bg); font-size:12px; font-weight:500; cursor:pointer; font-family:inherit; color:var(--text3); transition:all 0.15s; }
+.anno-toggle:hover { border-color:var(--accent); color:var(--accent); }
+.anno-toggle.on { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+.toggle-dot { width:8px; height:8px; border-radius:50%; background:var(--text4); transition:background 0.15s; }
+.anno-toggle.on .toggle-dot { background:var(--accent); }
+
+.anno-sentence { display:flex; flex-wrap:wrap; gap:4px 2px; align-items:flex-end; padding:20px 0 8px; }
+.token-wrap { display:inline-flex; flex-direction:column; align-items:center; position:relative; cursor:pointer; padding:0 2px; }
+.token-note-above { font-size:10px; color:var(--text3); white-space:nowrap; margin-bottom:3px; height:14px; line-height:14px; font-weight:500; opacity:0; transition:opacity 0.15s; }
+.anno-mode-on .token-note-above { opacity:1; }
+.token-text { font-size:15px; font-family:'DM Mono',monospace; color:var(--text); padding:2px 5px; border-radius:4px; transition:background 0.12s; white-space:nowrap; }
+.token-wrap .hover-tooltip { display:none; position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--text); color:white; font-size:11px; padding:4px 9px; border-radius:5px; white-space:nowrap; z-index:100; pointer-events:none; }
+.anno-mode-off .token-wrap:hover .hover-tooltip { display:block; }
+.anno-mode-off .token-wrap:hover .token-text[data-color] { filter:brightness(0.88); }
+.anno-mode-off .token-text[data-color] { background:transparent !important; }
+.anno-mode-off .token-wrap:hover .token-text[data-color="noun"] { background:var(--hl-noun) !important; }
+.anno-mode-off .token-wrap:hover .token-text[data-color="verb"] { background:var(--hl-verb) !important; }
+.anno-mode-off .token-wrap:hover .token-text[data-color="prep"] { background:var(--hl-prep) !important; }
+.anno-mode-off .token-wrap:hover .token-text[data-color="adv"]  { background:var(--hl-adv)  !important; }
+.anno-mode-off .token-wrap:hover .token-text[data-color="conj"] { background:var(--hl-conj) !important; }
+.anno-mode-off .token-wrap:hover .token-text[data-color="adj"]  { background:var(--hl-adj)  !important; }
+.anno-mode-on .token-text[data-color="noun"] { background:var(--hl-noun); }
+.anno-mode-on .token-text[data-color="verb"] { background:var(--hl-verb); }
+.anno-mode-on .token-text[data-color="prep"] { background:var(--hl-prep); }
+.anno-mode-on .token-text[data-color="adv"]  { background:var(--hl-adv); }
+.anno-mode-on .token-text[data-color="conj"] { background:var(--hl-conj); }
+.anno-mode-on .token-text[data-color="adj"]  { background:var(--hl-adj); }
+.anno-mode-on .token-text.group-hover { filter:brightness(0.88); }
+.token-wrap.selected .token-text { outline:2px solid var(--accent); outline-offset:1px; }
+
+.example-trans { font-size:13px; color:var(--text3); margin-top:4px; font-style:italic; }
+.example-block { margin-bottom:20px; padding-bottom:20px; border-bottom:1px solid var(--border); }
+.example-block:last-child { margin-bottom:0; padding-bottom:0; border-bottom:none; }
+
+.anno-toolbar { display:none; margin-top:10px; padding:10px 12px; background:var(--bg2); border:1px solid var(--border); border-radius:8px; gap:8px; flex-wrap:wrap; align-items:center; }
+.anno-toolbar.visible { display:flex; }
+.toolbar-note-input { flex:1; min-width:160px; padding:6px 10px; border:1px solid var(--border2); border-radius:6px; font-size:13px; font-family:inherit; outline:none; background:var(--bg); }
+.toolbar-note-input:focus { border-color:var(--accent); }
+.color-picker { display:flex; gap:4px; align-items:center; }
+.color-dot { width:22px; height:22px; border-radius:50%; border:2px solid transparent; cursor:pointer; transition:transform 0.12s,border-color 0.12s; }
+.color-dot:hover { transform:scale(1.15); }
+.color-dot.active { border-color:var(--text2); }
+.color-dot[data-color="noun"] { background:var(--hl-noun); }
+.color-dot[data-color="verb"] { background:var(--hl-verb); }
+.color-dot[data-color="prep"] { background:var(--hl-prep); }
+.color-dot[data-color="adv"]  { background:var(--hl-adv); }
+.color-dot[data-color="conj"] { background:var(--hl-conj); }
+.color-dot[data-color="adj"]  { background:var(--hl-adj); }
+.toolbar-divider { width:1px; height:20px; background:var(--border2); }
+.btn-sm { padding:5px 12px; border-radius:6px; font-size:12px; font-weight:500; cursor:pointer; font-family:inherit; border:1px solid var(--border2); background:var(--bg); color:var(--text2); transition:all 0.12s; }
+.btn-sm:hover { background:var(--bg3); }
+.btn-sm.primary { background:var(--accent); color:white; border-color:var(--accent); }
+.btn-sm.primary:hover { background:#3451c7; }
+.btn-sm.danger { color:#c92a2a; }
+.btn-sm.danger:hover { background:#fff5f5; border-color:#ffc9c9; }
+
+.add-example-btn { display:flex; align-items:center; gap:6px; padding:8px 12px; border:1.5px dashed var(--border2); border-radius:8px; background:none; color:var(--text3); font-size:13px; cursor:pointer; font-family:inherit; width:100%; transition:all 0.15s; margin-top:4px; }
+.add-example-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
+.add-example-form { padding:14px; background:var(--bg2); border:1px solid var(--border); border-radius:8px; display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+.add-example-form input { width:100%; padding:8px 10px; border:1px solid var(--border2); border-radius:6px; font-size:13px; font-family:inherit; background:var(--bg); color:var(--text); outline:none; }
+.add-example-form input:focus { border-color:var(--accent); }
+.form-row { display:flex; gap:8px; }
+
+.legend { display:flex; gap:10px; flex-wrap:wrap; padding:10px 16px; background:var(--bg2); border-top:1px solid var(--border); }
+.legend-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--text3); }
+.legend-dot { width:12px; height:12px; border-radius:3px; }
+
+/* etym edit */
+.etym-rows { display:flex; flex-direction:column; gap:8px; }
+.etym-row-item { display:flex; gap:8px; align-items:center; }
+.etym-row-item input { flex:1; padding:7px 10px; border:1px solid var(--border2); border-radius:6px; font-size:13px; font-family:inherit; background:var(--bg); color:var(--text); outline:none; }
+.etym-row-item input:focus { border-color:var(--accent); }
+.btn-remove-etym { background:none; border:none; color:var(--text4); cursor:pointer; font-size:16px; padding:0 4px; line-height:1; }
+.btn-remove-etym:hover { color:#c92a2a; }
+.btn-add-etym { display:flex; align-items:center; gap:5px; padding:6px 10px; border:1.5px dashed var(--border2); border-radius:6px; background:none; color:var(--text3); font-size:12px; cursor:pointer; font-family:inherit; transition:all 0.15s; margin-top:4px; }
+.btn-add-etym:hover { border-color:var(--accent); color:var(--accent); }
+.etym-row-label { font-size:11px; color:var(--text4); margin-bottom:4px; display:flex; gap:8px; }
+.etym-row-label span { flex:1; }
+
+/* modal */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.3); z-index:500; align-items:center; justify-content:center; }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--bg); border-radius:14px; padding:28px; width:520px; max-width:95vw; box-shadow:var(--shadow-md); max-height:90vh; overflow-y:auto; }
+.modal h2 { font-size:17px; font-weight:600; margin-bottom:20px; }
+.modal-fields { display:flex; flex-direction:column; gap:16px; }
+.field-label { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; font-weight:600; color:var(--text3); margin-bottom:5px; }
+.modal-fields input[type=text] { width:100%; padding:9px 12px; border:1px solid var(--border2); border-radius:8px; font-size:14px; font-family:inherit; color:var(--text); background:var(--bg2); outline:none; transition:border-color 0.15s; }
+.modal-fields input[type=text]:focus { border-color:var(--accent); background:var(--bg); }
+
+/* gender selector */
+.gender-selector { display:flex; gap:8px; }
+.gender-opt { display:none; }
+.gender-label { padding:6px 16px; border-radius:6px; border:1.5px solid var(--border2); font-size:13px; cursor:pointer; transition:all 0.15s; font-weight:500; color:var(--text3); }
+.gender-opt:checked + .gender-label { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+
+.modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
+.btn-cancel { padding:9px 18px; background:none; border:1px solid var(--border2); border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; color:var(--text2); }
+.btn-cancel:hover { background:var(--bg2); }
+.btn-save-modal { padding:9px 18px; background:var(--accent); border:none; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; color:white; }
+.btn-save-modal:hover { background:#3451c7; }
+
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Deutsch <span>Karten</span></div>
+  <div class="count-pill"><strong id="total-words">0</strong> words</div>
+  <button class="anno-toggle" id="global-anno-toggle" onclick="toggleGlobalAnnoMode()" style="margin-left:auto">
+    <div class="toggle-dot"></div>Annotations off
+  </button>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <input type="text" class="search-input" placeholder="Search words…" oninput="searchWords(this.value)">
+      <button class="btn-new" onclick="openModal()">+ New</button>
+    </div>
+    <div id="no-ex-filter" onclick="toggleNoExFilter()" style="padding:8px 16px;border-bottom:1px solid var(--border);background:var(--bg2);font-size:13px;color:var(--text3);cursor:pointer;transition:all 0.15s"></div>
+    <div class="word-list" id="word-list"></div>
+  </aside>
+  <main class="main" id="main-content">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">📖</div>
+      <p>Select a word or add a new one.</p>
+    </div>
+    <div id="card-view" style="display:none"></div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">Add word</h2>
+    <div class="modal-fields">
+      <div>
+        <div class="field-label">German *</div>
+        <input type="text" id="m-de" oninput="autoCapitalize(this)">
+      </div>
+      <div>
+        <div class="field-label">English (optional)</div>
+        <input type="text" id="m-en">
+      </div>
+      <div>
+        <div class="field-label">Chinese (optional)</div>
+        <input type="text" id="m-cn">
+      </div>
+      <div>
+        <div class="field-label">Syllables (optional)</div>
+        <input type="text" id="m-syl">
+      </div>
+      <div>
+        <div class="field-label">Word type</div>
+        <div class="gender-selector" style="flex-wrap:wrap">
+          <input type="radio" name="m-wtype" id="wt-noun" value="noun" class="gender-opt" checked onchange="updateGenderVisibility()">
+          <label for="wt-noun" class="gender-label">noun</label>
+          <input type="radio" name="m-wtype" id="wt-v" value="v" class="gender-opt" onchange="updateGenderVisibility()">
+          <label for="wt-v" class="gender-label">verb</label>
+          <input type="radio" name="m-wtype" id="wt-adj" value="adj" class="gender-opt" onchange="updateGenderVisibility()">
+          <label for="wt-adj" class="gender-label">adj</label>
+          <input type="radio" name="m-wtype" id="wt-adv" value="adv" class="gender-opt" onchange="updateGenderVisibility()">
+          <label for="wt-adv" class="gender-label">adv</label>
+          <input type="radio" name="m-wtype" id="wt-prep" value="prep" class="gender-opt" onchange="updateGenderVisibility()">
+          <label for="wt-prep" class="gender-label">prep</label>
+          <input type="radio" name="m-wtype" id="wt-conj" value="conj" class="gender-opt" onchange="updateGenderVisibility()">
+          <label for="wt-conj" class="gender-label">conj</label>
+          <input type="radio" name="m-wtype" id="wt-other" value="other" class="gender-opt" onchange="updateGenderVisibility()">
+          <label for="wt-other" class="gender-label">other</label>
+        </div>
+      </div>
+      <div id="gender-field" style="display:block">
+        <div class="field-label">Gender</div>
+        <div class="gender-selector">
+          <input type="radio" name="m-gender" id="g-none" value="" class="gender-opt" checked>
+          <label for="g-none" class="gender-label">—</label>
+          <input type="radio" name="m-gender" id="g-m" value="m" class="gender-opt">
+          <label for="g-m" class="gender-label">m</label>
+          <input type="radio" name="m-gender" id="g-f" value="f" class="gender-opt">
+          <label for="g-f" class="gender-label">f</label>
+          <input type="radio" name="m-gender" id="g-n" value="n" class="gender-opt">
+          <label for="g-n" class="gender-label">n</label>
+          <input type="radio" name="m-gender" id="g-pl" value="pl" class="gender-opt">
+          <label for="g-pl" class="gender-label">pl</label>
+        </div>
+      </div>
+      <div>
+        <div class="field-label">Word parts</div>
+        <div class="etym-row-label"><span>Type</span><span>Part</span><span>Meaning</span></div>
+        <div class="etym-rows" id="modal-etym-rows"></div>
+        <button class="btn-add-etym" onclick="addModalEtymRow()">＋ Add part</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save-modal" onclick="saveWord()">Save word</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let words = JSON.parse(localStorage.getItem('dk3_words') || '[]');
+let activeId = null;
+let searchQ = '';
+let noExFilter = false;
+let annoModeOn = false;
+let annoState = {};
+let editingId = null;
+
+const COLORS = ['noun','verb','prep','adv','adj','conj'];
+const COLOR_LABELS = { noun:'noun', verb:'verb', prep:'preposition', adv:'adverb', adj:'adjective', conj:'conjunction' };
+const GENDER_CLASS = { m:'gender-m', f:'gender-f', n:'gender-n', pl:'gender-pl', '':'gender-none' };
+const GENDER_LABEL = { m:'m', f:'f', n:'n', pl:'pl', '':'' };
+const WTYPE_CLASS = { noun:'', v:'wtype-v', adj:'wtype-adj', adv:'wtype-adv', prep:'wtype-prep', conj:'wtype-conj', other:'wtype-other' };
+const WTYPE_LABEL = { noun:'', v:'v', adj:'adj', adv:'adv', prep:'prep', conj:'conj', other:'?' };
+
+function save() { localStorage.setItem('dk3_words', JSON.stringify(words)); updateCount(); }
+function updateCount() { document.getElementById('total-words').textContent = words.length; }
+
+function autoCapitalize(input) {
+  const v = input.value;
+  const wtype = document.querySelector('input[name="m-wtype"]:checked')?.value || 'noun';
+  if (v.length === 1) {
+    input.value = wtype === 'noun' ? v.toUpperCase() : v.toLowerCase();
+  }
+}
+
+function isIncomplete(w) {
+  if (!w.examples || w.examples.length === 0) return true;
+  return w.examples.some(ex => !ex.en || !ex.en.trim());
+}
+
+// ── Word list ──────────────────────────────────────────
+function renderWordList() {
+  updateFilterBar();
+  const list = document.getElementById('word-list');
+  const filtered = words.filter(w => {
+    const matchSearch = !searchQ || w.de.toLowerCase().includes(searchQ) || w.en.toLowerCase().includes(searchQ);
+    const matchEx = !noExFilter || isIncomplete(w);
+    return matchSearch && matchEx;
+  });
+  if (!filtered.length) {
+    const msg = noExFilter ? 'All cards complete' : 'No words yet';
+    list.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text4);font-size:13px">${msg}</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(w => `
+    <div class="word-item ${w.id===activeId?'active':''}" onclick="selectWord('${w.id}')">
+      <div class="word-item-left">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="word-item-de">${w.syllables || w.de}</div>
+          ${w.gender ? `<span class="card-gender ${GENDER_CLASS[w.gender]}">${GENDER_LABEL[w.gender]}</span>` : ''}
+          ${(w.wtype && w.wtype !== 'noun' && WTYPE_LABEL[w.wtype]) ? `<span class="card-gender ${WTYPE_CLASS[w.wtype]}">${WTYPE_LABEL[w.wtype]}</span>` : ''}
+        </div>
+        <div class="word-item-en">${w.en}</div>
+      </div>
+      <div class="word-item-right">
+        <span class="word-item-count ${w.addCount<=1?'once':''}">${w.addCount}</span>
+        <button class="btn-delete-word" onclick="deleteWord(event,'${w.id}')" title="Delete">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function searchWords(q) { searchQ = q.toLowerCase(); renderWordList(); }
+function toggleNoExFilter() {
+  noExFilter = !noExFilter;
+  renderWordList();
+}
+
+function updateFilterBar() {
+  const bar = document.getElementById('no-ex-filter');
+  const count = words.filter(isIncomplete).length;
+  if (count === 0) {
+    bar.textContent = 'All cards complete';
+    bar.style.background = 'var(--bg2)';
+    bar.style.color = 'var(--text4)';
+  } else if (noExFilter) {
+    bar.textContent = `showing ${count} incomplete`;
+    bar.style.background = 'var(--accent-soft)';
+    bar.style.color = 'var(--accent)';
+  } else {
+    bar.textContent = count === 1 ? '1 word card incomplete' : `${count} word cards incomplete`;
+    bar.style.background = 'var(--bg2)';
+    bar.style.color = 'var(--text3)';
+  }
+}
+
+function deleteWord(e, id) {
+  e.stopPropagation();
+  if (!confirm('Delete this word?')) return;
+  words = words.filter(w => w.id !== id);
+  if (activeId === id) {
+    activeId = null;
+    document.getElementById('empty-state').style.display = '';
+    document.getElementById('card-view').style.display = 'none';
+  }
+  save();
+  renderWordList();
+}
+
+// ── Card ───────────────────────────────────────────────
+function selectWord(id) {
+  activeId = id;
+  renderWordList();
+  renderCard();
+}
+
+function renderCard() {
+  const w = words.find(x => x.id === activeId);
+  if (!w) return;
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('card-view').style.display = 'block';
+
+  const badge = w.addCount > 1
+    ? `<span class="card-badge warn">added ${w.addCount}×</span>`
+    : `<span class="card-badge">1×</span>`;
+
+  const genderHtml = w.gender
+    ? `<span class="card-gender ${GENDER_CLASS[w.gender]}">${GENDER_LABEL[w.gender]}</span>`
+    : '';
+  const wtypeHtml = (w.wtype && w.wtype !== 'noun' && WTYPE_LABEL[w.wtype])
+    ? `<span class="card-gender ${WTYPE_CLASS[w.wtype]}">${WTYPE_LABEL[w.wtype]}</span>`
+    : '';
+
+  const TYPE_COLOR = { prefix:'#bac8ff', root:'#fff3bf', suffix:'#b2f2bb' };
+  const TYPE_COLOR_DARK = { prefix:'#91a7ff', root:'#ffe066', suffix:'#8ce99a' };
+  let etymHtml = '';
+  let etymSection = '';
+  if (w.etym && w.etym.length) {
+    etymHtml = w.etym.map(r => {
+      const bg = TYPE_COLOR[r.type] || '#f1f3f5';
+      const bgHover = TYPE_COLOR_DARK[r.type] || '#dee2e6';
+      const tooltip = r.meaning ? `<span class="etym-tooltip">${r.meaning}</span>` : '';
+      return `<span class="etym-part" style="background:transparent;border-radius:4px;padding:2px 5px;transition:background 0.15s;cursor:default" onmouseenter="this.style.background='${bg}'" onmouseleave="this.style.background='transparent'">${r.root}${tooltip}</span>`;
+    }).join('<span class="etym-sep"> + </span>');
+    etymSection = `
+    <div class="section">
+      <div class="section-head">
+        <span class="section-title">Word parts</span>
+        <button class="btn-sm" onclick="openEditModal('${w.id}')">Edit</button>
+      </div>
+      <div class="section-body" id="etym-display-${w.id}">${etymHtml}</div>
+    </div>`;
+  }
+
+  const meaningHtml = w.cn
+    ? `<span style="font-size:15px;color:var(--text3)">${w.en} <span style="color:var(--text4)">·</span> ${w.cn}</span>`
+    : `<span style="font-size:15px;color:var(--text3)">${w.en}</span>`;
+
+  document.getElementById('card-view').innerHTML = `
+    <div class="card-header">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div class="card-de">${w.syllables || w.de}</div>
+          ${genderHtml}${wtypeHtml}
+        </div>
+        <div class="card-en">${meaningHtml}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+        ${badge}
+        <button class="btn-sm" onclick="openEditModal('${w.id}')">Edit</button>
+      </div>
+    </div>
+
+    ${etymSection || `<div style="margin-bottom:16px"><button class="add-example-btn" onclick="openEditModal('${w.id}')">＋ Add word parts</button></div>`}
+
+    <div class="section">
+      <div class="section-head">
+        <span class="section-title">Examples</span>
+      </div>
+      <div class="section-body ${annoModeOn?'anno-mode-on':'anno-mode-off'}" id="examples-body-${w.id}">
+        ${renderExamplesHtml(w)}
+      </div>
+      <div class="legend">
+        ${COLORS.map(c=>`<div class="legend-item"><div class="legend-dot" style="background:var(--hl-${c})"></div>${COLOR_LABELS[c]}</div>`).join('')}
+      </div>
+    </div>
+  `;
+
+  w.examples.forEach(ex => initAnnoState(ex));
+  bindGroupHover(w.id);
+}
+
+function toggleGlobalAnnoMode() {
+  annoModeOn = !annoModeOn;
+  const btn = document.getElementById('global-anno-toggle');
+  btn.classList.toggle('on', annoModeOn);
+  btn.innerHTML = `<div class="toggle-dot"></div>${annoModeOn?'Annotations on':'Annotations off'}`;
+  // update current card if visible
+  const activeWord = words.find(x => x.id === activeId);
+  if (activeWord) {
+    const body = document.getElementById(`examples-body-${activeId}`);
+    if (body) {
+      body.classList.toggle('anno-mode-on', annoModeOn);
+      body.classList.toggle('anno-mode-off', !annoModeOn);
+    }
+  }
+}
+
+// ── Examples ───────────────────────────────────────────
+function renderExamplesHtml(w) {
+  if (!w.examples || !w.examples.length) return renderAddExFormHtml(w.id);
+  return w.examples.map(ex => renderExampleBlockHtml(ex, w.id)).join('') + renderAddExBtnHtml(w.id);
+}
+
+function renderExampleBlockHtml(ex, wordId) {
+  return `
+    <div class="example-block" id="ex-${ex.id}">
+      <div class="anno-sentence" id="anno-${ex.id}">
+        ${renderTokensHtml(ex.tokens || tokenize(ex.de), ex.id)}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+        <div class="example-trans">${ex.en||''}</div>
+        <button class="btn-sm" onclick="toggleExampleEdit('${ex.id}','${wordId}')" style="font-size:11px;padding:3px 9px">Edit</button>
+      </div>
+      <div id="ex-edit-${ex.id}" style="display:none;margin-top:10px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px;display:none;flex-direction:column;gap:8px">
+        <input type="text" id="ex-edit-de-${ex.id}" value="${ex.de.replace(/"/g,'&quot;')}" style="width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:6px;font-size:13px;font-family:inherit;background:var(--bg);outline:none">
+        <input type="text" id="ex-edit-en-${ex.id}" value="${(ex.en||'').replace(/"/g,'&quot;')}" placeholder="English translation" style="width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:6px;font-size:13px;font-family:inherit;background:var(--bg);outline:none">
+        <div class="form-row">
+          <button class="btn-sm primary" onclick="saveExampleEdit('${ex.id}','${wordId}')">Save</button>
+          <button class="btn-sm danger" onclick="deleteExample('${ex.id}','${wordId}')">Delete</button>
+          <button class="btn-sm" onclick="toggleExampleEdit('${ex.id}','${wordId}')">Cancel</button>
+        </div>
+      </div>
+      <div class="anno-toolbar" id="toolbar-${ex.id}">
+        <input type="text" class="toolbar-note-input" id="note-input-${ex.id}" placeholder="Note…">
+        <div class="toolbar-divider"></div>
+        <div class="color-picker" id="color-picker-${ex.id}">
+          ${COLORS.map((c,i)=>`<div class="color-dot ${i===0?'active':''}" data-color="${c}" onclick="setColor('${ex.id}','${c}',this)"></div>`).join('')}
+        </div>
+        <div class="toolbar-divider"></div>
+        <button class="btn-sm primary" onclick="applyAnnotation('${ex.id}','${wordId}')">Apply</button>
+        <button class="btn-sm" onclick="clearSelection('${ex.id}')">Clear</button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleExampleEdit(exId, wordId) {
+  const editDiv = document.getElementById(`ex-edit-${exId}`);
+  if (!editDiv) return;
+  const isHidden = editDiv.style.display === 'none' || editDiv.style.display === '';
+  editDiv.style.display = isHidden ? 'flex' : 'none';
+  editDiv.style.flexDirection = 'column';
+}
+
+function saveExampleEdit(exId, wordId) {
+  const w = words.find(x => x.id === wordId);
+  const ex = w && w.examples.find(e => e.id === exId);
+  if (!ex) return;
+  const newDe = document.getElementById(`ex-edit-de-${exId}`).value.trim();
+  const newEn = document.getElementById(`ex-edit-en-${exId}`).value.trim();
+  if (!newDe) return;
+  if (newDe !== ex.de) {
+    ex.de = newDe;
+    ex.tokens = tokenize(newDe);
+  }
+  ex.en = newEn;
+  save();
+  renderCard();
+}
+
+function renderTokensHtml(tokens, exId) {
+  return tokens.map((t,i) => {
+    if (t.isPunct) {
+      return `<span style="font-size:15px;font-family:'DM Mono',monospace;color:var(--text);padding:0 1px;align-self:flex-end;margin-bottom:2px">${t.text}</span>`;
+    }
+    return `
+      <span class="token-wrap" id="tok-${exId}-${i}" onclick="toggleToken('${exId}',${i})">
+        <span class="token-note-above">${t.note||''}</span>
+        <span class="token-text" ${t.color?`data-color="${t.color}"`:''}  ${t.group!==undefined?`data-group="${t.group}"`:''}>${t.text}</span>
+        ${t.note?`<span class="hover-tooltip">${t.note}</span>`:''}
+      </span>
+    `;
+  }).join('');
+}
+
+function renderAddExBtnHtml(wid) {
+  return `<button class="add-example-btn" onclick="showAddExForm('${wid}')">＋ Add example sentence</button>`;
+}
+
+function renderAddExFormHtml(wid) {
+  return `
+    <div class="add-example-form" id="add-ex-form-${wid}">
+      <div>
+        <div class="field-label">German sentence *</div>
+        <input type="text" id="ex-de-${wid}">
+      </div>
+      <div>
+        <div class="field-label">English translation</div>
+        <input type="text" id="ex-en-${wid}">
+      </div>
+      <div class="form-row">
+        <button class="btn-sm primary" onclick="saveExample('${wid}')">Add</button>
+        <button class="btn-sm" onclick="cancelAddEx('${wid}')">Cancel</button>
+      </div>
+    </div>
+  `;
+}
+
+function showAddExForm(wid) {
+  const body = document.getElementById(`examples-body-${wid}`);
+  const btn = body.querySelector('.add-example-btn');
+  if (btn) btn.remove();
+  body.insertAdjacentHTML('beforeend', renderAddExFormHtml(wid));
+}
+
+function cancelAddEx(wid) {
+  const form = document.getElementById(`add-ex-form-${wid}`);
+  if (form) form.remove();
+  document.getElementById(`examples-body-${wid}`).insertAdjacentHTML('beforeend', renderAddExBtnHtml(wid));
+}
+
+function saveExample(wid) {
+  const de = document.getElementById(`ex-de-${wid}`).value.trim();
+  const en = document.getElementById(`ex-en-${wid}`).value.trim();
+  if (!de) return;
+  const w = words.find(x => x.id === wid);
+  if (w.examples.find(e => e.de.toLowerCase() === de.toLowerCase())) { alert('This example already exists.'); return; }
+  w.examples.push({ id:'ex_'+Date.now(), de, en, tokens:tokenize(de) });
+  save(); renderCard();
+}
+
+function deleteExample(exId, wid) {
+  const w = words.find(x => x.id === wid);
+  w.examples = w.examples.filter(e => e.id !== exId);
+  save(); renderCard();
+}
+
+function tokenize(s) {
+  // split into words and separate trailing punctuation
+  const raw = s.match(/[^\s]+/g) || [];
+  const tokens = [];
+  raw.forEach(word => {
+    const m = word.match(/^(.*?)([.,!?;:]+)$/);
+    if (m && m[1]) {
+      tokens.push({ text: m[1], note: '', color: null, group: undefined });
+      tokens.push({ text: m[2], note: '', color: null, group: undefined, isPunct: true });
+    } else {
+      tokens.push({ text: word, note: '', color: null, group: undefined });
+    }
+  });
+  return tokens;
+}
+
+// ── Annotation ─────────────────────────────────────────
+function initAnnoState(ex) {
+  if (!annoState[ex.id]) annoState[ex.id] = { selectedIdxs:[], activeColor:'noun', groupCounter:getMaxGroup(ex.tokens) };
+}
+function getMaxGroup(tokens) {
+  let max = -1;
+  (tokens||[]).forEach(t => { if (t.group!==undefined && t.group>max) max=t.group; });
+  return max+1;
+}
+function toggleToken(exId, idx) {
+  const state = annoState[exId]; if (!state) return;
+  const i = state.selectedIdxs.indexOf(idx);
+  if (i===-1) state.selectedIdxs.push(idx); else state.selectedIdxs.splice(i,1);
+  const w = getWordByExId(exId);
+  const ex = w && w.examples.find(e => e.id===exId); if (!ex) return;
+  ex.tokens.forEach((_,ti) => {
+    const el = document.getElementById(`tok-${exId}-${ti}`);
+    if (el) el.classList.toggle('selected', state.selectedIdxs.includes(ti));
+  });
+  const tb = document.getElementById(`toolbar-${exId}`);
+  if (tb) tb.classList.toggle('visible', state.selectedIdxs.length>0);
+
+  // if clicking a single already-annotated token, prefill note and color
+  if (state.selectedIdxs.length === 1) {
+    const token = ex.tokens[state.selectedIdxs[0]];
+    if (token && token.note) {
+      const noteInput = document.getElementById(`note-input-${exId}`);
+      if (noteInput) noteInput.value = token.note;
+    }
+    if (token && token.color) {
+      const dot = document.querySelector(`#color-picker-${exId} .color-dot[data-color="${token.color}"]`);
+      if (dot) {
+        document.querySelectorAll(`#color-picker-${exId} .color-dot`).forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        state.activeColor = token.color;
+      }
+    }
+  } else {
+    // multiple selected: clear prefill
+    const noteInput = document.getElementById(`note-input-${exId}`);
+    if (noteInput && state.selectedIdxs.length !== 1) noteInput.value = '';
+  }
+}
+function setColor(exId, color, el) {
+  annoState[exId].activeColor = color;
+  document.querySelectorAll(`#color-picker-${exId} .color-dot`).forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+}
+function applyAnnotation(exId, wid) {
+  const state = annoState[exId];
+  const w = words.find(x => x.id===wid);
+  const ex = w && w.examples.find(e => e.id===exId);
+  if (!state.selectedIdxs.length || !ex) return;
+  const note = document.getElementById(`note-input-${exId}`).value.trim();
+  const group = state.groupCounter++;
+  state.selectedIdxs.forEach(idx => {
+    ex.tokens[idx].color = state.activeColor;
+    ex.tokens[idx].group = group;
+    if (note) ex.tokens[idx].note = note;
+  });
+  state.selectedIdxs = [];
+  save();
+  const block = document.getElementById(`ex-${exId}`);
+  if (block) block.outerHTML = renderExampleBlockHtml(ex, wid);
+  initAnnoState(ex);
+  const body = document.getElementById(`examples-body-${wid}`);
+  if (body) { body.classList.toggle('anno-mode-on', annoModeOn); body.classList.toggle('anno-mode-off', !annoModeOn); }
+  bindGroupHover(wid);
+}
+function clearSelection(exId) {
+  const state = annoState[exId]; if (!state) return;
+  const w = getWordByExId(exId);
+  const ex = w && w.examples.find(e => e.id===exId); if (!ex) return;
+
+  if (state.selectedIdxs.length > 0) {
+    // clear annotations on selected tokens
+    state.selectedIdxs.forEach(idx => {
+      ex.tokens[idx].color = null;
+      ex.tokens[idx].note = '';
+      ex.tokens[idx].group = undefined;
+    });
+    state.selectedIdxs = [];
+    save();
+    const wid = w.id;
+    const block = document.getElementById(`ex-${exId}`);
+    if (block) block.outerHTML = renderExampleBlockHtml(ex, wid);
+    initAnnoState(ex);
+    bindGroupHover(wid);
+    const body = document.getElementById(`examples-body-${wid}`);
+    if (body) { body.classList.toggle('anno-mode-on', annoModeOn); body.classList.toggle('anno-mode-off', !annoModeOn); }
+  } else {
+    // nothing selected, just hide toolbar
+    const tb = document.getElementById(`toolbar-${exId}`); if (tb) tb.classList.remove('visible');
+  }
+}
+function getWordByExId(exId) { return words.find(w => w.examples && w.examples.some(e => e.id===exId)); }
+function bindGroupHover(wid) {
+  const w = words.find(x => x.id===wid); if (!w) return;
+  const HL_MAP = { noun:'var(--hl-noun)', verb:'var(--hl-verb)', prep:'var(--hl-prep)', adv:'var(--hl-adv)', conj:'var(--hl-conj)' };
+  w.examples.forEach(ex => {
+    (ex.tokens||[]).forEach((t,ti) => {
+      if (t.group===undefined) return;
+      const el = document.getElementById(`tok-${ex.id}-${ti}`); if (!el) return;
+      const group = t.group;
+      const sentence = el.closest('.anno-sentence'); if (!sentence) return;
+      el.addEventListener('mouseenter', () => {
+        const siblings = sentence.querySelectorAll(`.token-text[data-group="${group}"]`);
+        if (annoModeOn) {
+          siblings.forEach(x => x.classList.add('group-hover'));
+        } else {
+          siblings.forEach(x => { if (x.dataset.color) x.style.setProperty('background', HL_MAP[x.dataset.color] || '', 'important'); });
+        }
+      });
+      el.addEventListener('mouseleave', () => {
+        const siblings = sentence.querySelectorAll(`.token-text[data-group="${group}"]`);
+        if (annoModeOn) {
+          siblings.forEach(x => x.classList.remove('group-hover'));
+        } else {
+          siblings.forEach(x => { x.style.removeProperty('background'); });
+        }
+      });
+    });
+  });
+}
+
+// ── Etymology edit ─────────────────────────────────────
+function openEditEtym(wid) {
+  const w = words.find(x => x.id===wid);
+  const rows = (w.etym||[]).map(r => etymRowHtml(r.type||'root', r.root, r.meaning)).join('');
+  const formHtml = `
+    <div class="section" id="etym-section-edit-${wid}">
+      <div class="section-head" style="background:var(--bg2)">
+        <span class="section-title">Word parts</span>
+      </div>
+      <div class="section-body">
+        <div class="etym-row-label"><span>Type</span><span>Part</span><span>Meaning</span></div>
+        <div class="etym-rows" id="etym-rows-${wid}">${rows}</div>
+        <button class="btn-add-etym" onclick="addEtymRow('${wid}')">＋ Add part</button>
+        <div class="form-row" style="margin-top:10px">
+          <button class="btn-sm primary" onclick="saveEtym('${wid}')">Save</button>
+          <button class="btn-sm" onclick="renderCard()">Cancel</button>
+        </div>
+      </div>
+    </div>
+  `;
+  // replace existing section or the "add" button
+  const existing = document.getElementById(`etym-display-${wid}`);
+  if (existing) {
+    existing.closest('.section').outerHTML = formHtml;
+  } else {
+    const addBtn = document.querySelector(`[onclick="openEditEtym('${wid}')"]`).closest('div');
+    addBtn.outerHTML = formHtml;
+  }
+}
+function getEtymPlaceholders(type) { return { part: '', meaning: '' }; }
+
+function etymRowHtml(type, root, meaning) {
+  const types = ['prefix','root','suffix'];
+  const sel = types.map(t => `<option value="${t}" ${type===t?'selected':''}>${t}</option>`).join('');
+  return `<div class="etym-row-item">
+    <select onchange="updateEtymPlaceholders(this)" style="padding:7px 8px;border:1px solid var(--border2);border-radius:6px;font-size:12px;font-family:inherit;background:var(--bg);color:var(--text2);outline:none;cursor:pointer">${sel}</select>
+    <input type="text" value="${root||''}">
+    <input type="text" value="${meaning||''}">
+    <button class="btn-remove-etym" onclick="this.closest('.etym-row-item').remove()">✕</button>
+  </div>`;
+}
+
+function updateEtymPlaceholders(sel) {}
+function addEtymRow(wid) {
+  document.getElementById(`etym-rows-${wid}`).insertAdjacentHTML('beforeend', etymRowHtml('root','',''));
+}
+function saveEtym(wid) {
+  const w = words.find(x => x.id===wid);
+  w.etym = Array.from(document.querySelectorAll(`#etym-rows-${wid} .etym-row-item`)).map(row => {
+    const sel = row.querySelector('select');
+    const inputs = row.querySelectorAll('input');
+    return { type:sel?sel.value:'root', root:inputs[0].value.trim(), meaning:inputs[1].value.trim() };
+  }).filter(r => r.root);
+  save(); renderCard();
+}
+
+// ── Modal ──────────────────────────────────────────────
+function addModalEtymRow() {
+  document.getElementById('modal-etym-rows').insertAdjacentHTML('beforeend', etymRowHtml('root','',''));
+}
+
+function updateGenderVisibility() {
+  const wtype = document.querySelector('input[name="m-wtype"]:checked')?.value || 'noun';
+  const gf = document.getElementById('gender-field');
+  if (gf) gf.style.display = wtype === 'noun' ? 'block' : 'none';
+  const deInput = document.getElementById('m-de');
+  if (deInput && deInput.value) {
+    const v = deInput.value;
+    deInput.value = wtype === 'noun'
+      ? v.charAt(0).toUpperCase() + v.slice(1)
+      : v.charAt(0).toLowerCase() + v.slice(1);
+  }
+}
+
+function openModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Add word';
+  document.getElementById('m-de').value = '';
+  document.getElementById('m-en').value = '';
+  document.getElementById('m-cn').value = '';
+  document.getElementById('m-syl').value = '';
+  document.getElementById('wt-noun').checked = true;
+  document.getElementById('g-none').checked = true;
+  document.getElementById('modal-etym-rows').innerHTML = '';
+  updateGenderVisibility();
+  document.getElementById('modal').classList.add('open');
+  document.querySelector('#modal .modal').scrollTop = 0;
+  document.getElementById('m-de').focus();
+}
+
+function openEditModal(wid) {
+  const w = words.find(x => x.id===wid);
+  editingId = wid;
+  document.getElementById('modal-title').textContent = 'Edit word';
+  document.getElementById('m-de').value = w.de;
+  document.getElementById('m-en').value = w.en;
+  document.getElementById('m-cn').value = w.cn || '';
+  document.getElementById('m-syl').value = w.syllables || '';
+  const wtEl = document.getElementById(`wt-${w.wtype || 'noun'}`);
+  if (wtEl) wtEl.checked = true;
+  const gid = w.gender ? `g-${w.gender}` : 'g-none';
+  const gEl = document.getElementById(gid);
+  if (gEl) gEl.checked = true;
+  updateGenderVisibility();
+  const rows = (w.etym||[]).map(r => etymRowHtml(r.type||'root', r.root, r.meaning)).join('');
+  document.getElementById('modal-etym-rows').innerHTML = rows;
+  document.getElementById('modal').classList.add('open');
+  document.querySelector('#modal .modal').scrollTop = 0;
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  editingId = null;
+}
+
+function saveWord() {
+  const de = document.getElementById('m-de').value.trim();
+  const en = document.getElementById('m-en').value.trim();
+  if (!de) { alert('German word is required.'); return; }
+
+  const cn = document.getElementById('m-cn').value.trim();
+  const syllables = document.getElementById('m-syl').value.trim();
+  const wtype = document.querySelector('input[name="m-wtype"]:checked')?.value || 'noun';
+  const gender = wtype === 'noun' ? document.querySelector('input[name="m-gender"]:checked').value : '';
+  const etym = Array.from(document.querySelectorAll('#modal-etym-rows .etym-row-item')).map(row => {
+    const sel = row.querySelector('select');
+    const inputs = row.querySelectorAll('input');
+    return { type:sel?sel.value:'root', root:inputs[0].value.trim(), meaning:inputs[1].value.trim() };
+  }).filter(r => r.root);
+
+  if (editingId) {
+    const w = words.find(x => x.id===editingId);
+    w.de = de; w.en = en; w.cn = cn; w.syllables = syllables; w.wtype = wtype; w.gender = gender; w.etym = etym;
+    save(); closeModal(); renderWordList(); renderCard();
+    return;
+  }
+
+  // same de + same en → merge (addCount++)
+  const exactMatch = words.find(w => w.de.toLowerCase()===de.toLowerCase() && w.en.toLowerCase()===en.toLowerCase());
+  if (exactMatch) {
+    exactMatch.addCount = (exactMatch.addCount||1)+1;
+    save(); closeModal(); selectWord(exactMatch.id);
+    return;
+  }
+
+  // same de + different en → new card
+  const w = { id:'w_'+Date.now(), de, en, cn, syllables, wtype, gender, etym, addCount:1, examples:[] };
+  words.unshift(w);
+  save(); closeModal(); renderWordList(); selectWord(w.id);
+}
+
+document.getElementById('modal').addEventListener('click', function(e) { if (e.target===this) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeModal(); });
+
+updateCount();
+renderWordList();
+</script>
+</body>
+</html>
